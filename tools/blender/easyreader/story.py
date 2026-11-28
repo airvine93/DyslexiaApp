@@ -161,6 +161,18 @@ def build(idea, style, tl, seed=1):
         easy_size *= 0.92
         easy = C.block('Easy', idea['lesson'], reg, easy_size, ctx.mats['easy'], lesson, 7.6,
                        line_height=1.55, word_gap=0.4, align='LEFT', center_y=-0.2, **st.text_props('easy', easy_size))
+    # Bold word starts make words a little wider (up to most of a word gap in OpenDyslexic). Make each word's
+    # slot as wide as its bold-start twin, so swapping to bold never pushes a word into the next one.
+    bi = None
+    if 'bionic' in C.FEATURES[idea['feat']]:
+        bi = C.make_words('Bionic', idea['lesson'], reg, easy_size, mat(ctx, 'easy', ctx.text), lesson,
+                          bold_file=bold, bionic=True, **st.text_props('easy', easy_size))
+        for bw, ew in zip(bi, easy.words):
+            ew.width = max(ew.width, bw.width)
+        C.relayout(easy)
+        for bw, ew in zip(bi, easy.words):
+            bw.home, bw.line = ew.home, ew.line
+            bw.obj.location = ew.home
     ctx.blocks['easy'] = easy
     for w in easy.words:
         C.ensure_scale_hidden(w.obj, T.reveal_in)
@@ -178,11 +190,7 @@ def build(idea, style, tl, seed=1):
         st.appear(ctx, [lab], a, 0)
         st.disappear(ctx, [lab], b - 4)
         if f == 'bionic':
-            bi = C.make_words('Bionic', idea['lesson'], reg, easy_size, mat(ctx, 'easy', ctx.text), lesson,
-                              bold_file=bold, bionic=True, **st.text_props('easy', easy_size))
-            for bw, ew in zip(bi, easy.words):
-                bw.home, bw.line = ew.home, ew.line
-                bw.obj.location = ew.home
+            for bw in bi:
                 C.ensure_scale_hidden(bw.obj, a)
             st.swap(ctx, [w.obj for w in easy.words], [w.obj for w in bi], a + 8)
             shown_words = bi

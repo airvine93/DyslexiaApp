@@ -477,6 +477,7 @@ def block(name, text, fontfile, size, mat, parent, width, line_height=1.5, word_
     ws = make_words(name, text, fontfile, size, mat, parent, bold_file=bold_file, bionic=bionic, **props)
     lines = layout(ws, size, width, line_height, word_gap, align, top)
     b = Block(ws, lines, size)
+    b.params = dict(width=width, line_height=line_height, word_gap=word_gap, align=align, top=top, center_y=center_y)
     if center_y is not None:
         shift = center_y - (lines[0][0] + lines[-1][0]) / 2 - size * 0.35
         for wd in ws:
@@ -485,6 +486,21 @@ def block(name, text, fontfile, size, mat, parent, width, line_height=1.5, word_
     if place:
         for wd in ws:
             wd.obj.location = wd.home
+    return b
+
+
+def relayout(b, place=True):
+    """Lay a block out again after its words' widths changed (keeps its size, spacing and centre)."""
+    p = b.params
+    lines = layout(b.words, b.size, p['width'], p['line_height'], p['word_gap'], p['align'], p['top'])
+    shift = 0.0
+    if p['center_y'] is not None:
+        shift = p['center_y'] - (lines[0][0] + lines[-1][0]) / 2 - b.size * 0.35
+    for wd in b.words:
+        wd.home = (wd.home[0], wd.home[1] + shift, 0)
+        if place:
+            wd.obj.location = wd.home
+    b.lines = [(y + shift, a, c) for (y, a, c) in lines]
     return b
 
 
